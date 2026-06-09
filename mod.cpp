@@ -1,0 +1,11 @@
+name = "Animal Sound Fix";
+picture = "";
+logo = "";
+logoSmall = "";
+logoOver = "";
+tooltip = "Animal Sound Fix";
+overview = "Fixes broken distant ambient animal sounds in DayZ 1.29+. Deer, roe deer, boar, wolf, cow, goat, sheep and bear now vocalize at distance again. Client-side only, no server changes required.";
+action = "";
+author = "KoT9pA";
+authorID = "";
+version = "1.0";

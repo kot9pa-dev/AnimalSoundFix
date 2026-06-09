@@ -1,0 +1,43 @@
+# DayZ Modding ignore rules
+
+# Private Key - CRITICAL SECURITY RISK
+# Never commit private keys to public repositories!
+*.biprivatekey
+
+# Public Keys (optional, usually distributed via Steam Workshop)
+*.bikey
+
+# Packed Mod files (PBOs) and logs
+*.pbo
+*.rpt
+*.log
+
+# DayZ Tools & Workbench files
+*.bin
+*.bin.bak
+*.bak
+*.bidsp
+*.tga
+*.png.edds
+*.tga.edds
+*.pac.edds
+*.paa.edds
+*.meta
+
+# Built / packed outputs
+/keys/
+/Addons/
+/build/
+
+# IDE files
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln
+*.csproj
+
+# OS temporary files
+Thumbs.db
+.DS_Store
