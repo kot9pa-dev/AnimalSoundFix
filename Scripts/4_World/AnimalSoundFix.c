@@ -1,7 +1,6 @@
-// Client-side dynamic fix for DayZ 1.29 broken distant ambient animal sounds.
-// Scans for live animals up to 1000m and dynamically triggers their original vanilla SoundSets.
-// Bypasses broken AI animation events for distant frozen animals.
-// Uses SoundObjectBuilder to safely calculate environment variables and avoid VM crashes.
+// Client-side fix for DayZ broken distant ambient animal sounds.
+// Walks the live-animal registry (see AnimalRegistry.c) and replays each animal's
+// vanilla SoundSet on a timer, bypassing the broken AI animation events.
 
 class AnimalSoundFix
 {
@@ -12,13 +11,37 @@ class AnimalSoundFix
 	const int CALL_MIN_MS = 30000;
 	const int CALL_MAX_MS = 90000;
 
-	ref map<Object, int> m_NextCall;
+	// Live animals known to the client, maintained by modded AnimalBase.
+	static ref array<AnimalBase> m_Animals;
+
+	ref map<AnimalBase, int> m_NextCall;
 	bool m_Active;
 
 	void AnimalSoundFix()
 	{
-		m_NextCall = new map<Object, int>();
+		m_NextCall = new map<AnimalBase, int>();
 		m_Active = false;
+	}
+
+	static void RegisterAnimal(AnimalBase a)
+	{
+		if (!a)
+			return;
+		if (!m_Animals)
+			m_Animals = new array<AnimalBase>();
+		if (m_Animals.Find(a) == -1)
+			m_Animals.Insert(a);
+	}
+
+	static void UnregisterAnimal(AnimalBase a)
+	{
+		if (!a || !m_Animals)
+			return;
+		int idx = m_Animals.Find(a);
+		if (idx != -1)
+			m_Animals.Remove(idx);
+		if (m_Instance && m_Instance.m_NextCall)
+			m_Instance.m_NextCall.Remove(a);
 	}
 
 	static void Start()
@@ -50,6 +73,8 @@ class AnimalSoundFix
 		GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).Remove(this.Tick);
 		if (m_NextCall)
 			m_NextCall.Clear();
+		if (m_Animals)
+			m_Animals.Clear();
 	}
 
 	void ScheduleNext()
@@ -59,27 +84,22 @@ class AnimalSoundFix
 		GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(this.Tick, TICK_MS, false);
 	}
 
-	// Safely plays vanilla SoundSets by constructing the SoundObject manually.
-	// This forces the engine to calculate environmental acoustic variables (like forest/interior),
-	// preventing the "m_SoundObject is null" crash that occurs with simple PlaySoundOnObject calls.
+	// Builds the SoundObject manually so the engine resolves env variables (forest,
+	// interior); a plain PlaySoundOnObject call leaves m_SoundObject null and crashes.
 	static AbstractWave PlayVanillaSoundSafe(string soundSetName, vector pos)
 	{
 		SoundParams params = new SoundParams(soundSetName);
-		if (!params.IsValid()) 
+		if (!params.IsValid())
 			return null;
-		
+
 		SoundObjectBuilder builder = new SoundObjectBuilder(params);
-		
-		// Forces calculation of environment variables (forest, interior) for complex sound shaders.
 		builder.UpdateEnvSoundControllers(pos);
-		
+
 		SoundObject soundObj = builder.BuildSoundObject();
-		if (!soundObj) 
+		if (!soundObj)
 			return null;
-		
+
 		soundObj.SetPosition(pos);
-		
-		// Play sound with pure vanilla attenuation and volume settings.
 		return GetGame().GetSoundScene().Play3D(soundObj, builder);
 	}
 
@@ -89,22 +109,23 @@ class AnimalSoundFix
 			return;
 
 		Man player = GetGame().GetPlayer();
-		if (player && player.IsAlive())
+		if (player && player.IsAlive() && m_Animals)
 		{
 			vector origin = player.GetPosition();
 			int now = GetGame().GetTime();
 
-			array<Object> objects = new array<Object>();
-			array<CargoBase> proxyCargos = new array<CargoBase>();
-			GetGame().GetObjectsAtPosition3D(origin, AnimalSoundData.GetQueryRadius(), objects, proxyCargos);
-
-			map<Object, int> fresh = new map<Object, int>();
-
-			foreach (Object obj : objects)
+			// Backwards so dead/null entries can be purged in place.
+			for (int i = m_Animals.Count() - 1; i >= 0; i--)
 			{
-				AnimalBase animal = AnimalBase.Cast(obj);
+				AnimalBase animal = m_Animals[i];
+
 				if (!animal || !animal.IsAlive())
+				{
+					m_Animals.Remove(i);
+					if (animal)
+						m_NextCall.Remove(animal);
 					continue;
+				}
 
 				string type = animal.GetType();
 				if (!AnimalSoundData.IsSupported(type))
@@ -114,28 +135,24 @@ class AnimalSoundFix
 				if (dist < AnimalSoundData.GetMinDistance())
 					continue;
 
-				string soundSet = AnimalSoundData.PickSoundSet(type);
-				if (soundSet == "")
-					continue;
-
 				int nextCall;
 				if (m_NextCall.Find(animal, nextCall))
 				{
 					if (now >= nextCall)
 					{
-						PlayVanillaSoundSafe(soundSet, animal.GetPosition());
-						nextCall = now + Math.RandomIntInclusive(CALL_MIN_MS, CALL_MAX_MS);
+						string soundSet = AnimalSoundData.PickSoundSet(type);
+						if (soundSet != "")
+							PlayVanillaSoundSafe(soundSet, animal.GetPosition());
+
+						m_NextCall.Set(animal, now + Math.RandomIntInclusive(CALL_MIN_MS, CALL_MAX_MS));
 					}
 				}
 				else
 				{
-					nextCall = now + Math.RandomIntInclusive(0, FIRST_SPREAD_MS);
+					// Spread first calls so animals don't all vocalize at once.
+					m_NextCall.Set(animal, now + Math.RandomIntInclusive(0, FIRST_SPREAD_MS));
 				}
-
-				fresh.Set(animal, nextCall);
 			}
-
-			m_NextCall = fresh;
 		}
 
 		ScheduleNext();

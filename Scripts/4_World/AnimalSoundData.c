@@ -1,11 +1,8 @@
-// Dynamic Configuration Scanner for Animal Ambient Sounds.
-// Scans the vanilla CfgVehicles AnimEvents to extract original CfgSoundSets.
-// Filters out close-range sounds (e.g. footsteps, bites) and strictly selects
-// distant ambient calls based on their CfgSoundShaders max range.
+// Extracts vanilla ambient SoundSets from CfgVehicles AnimEvents, keeping only
+// distant calls (by CfgSoundShaders range) and caching the result per class.
 
 class AnimalSoundData
 {
-	static const float SCAN_RADIUS = 1000.0;
 	static const float MIN_DISTANCE = 150.0;
 
 	static ref map<string, ref array<string>> m_DynamicCachedSets;
@@ -27,8 +24,8 @@ class AnimalSoundData
 
 		int childCount = GetGame().ConfigGetChildrenCount(configPath);
 
-		Print("==================================================");
-		Print("[AnimalSoundFix] Scan configs: " + className);
+		// Print("==================================================");
+		// Print("[AnimalSoundFix] Scan configs: " + className);
 
 		for (int i = 0; i < childCount; i++)
 		{
@@ -67,16 +64,16 @@ class AnimalSoundData
 			
 			if (isDistantSound)
 			{
-				Print("  [+] Accepted: " + soundSetName + " (distance: " + maxRangeFound + "m.)");
+				// Print("  [+] Accepted: " + soundSetName + " (distance: " + maxRangeFound + "m.)");
 				validSets.Insert(soundSetName);
 			}
-			else
-			{
-				Print("  [-] Decline: " + soundSetName + " (distance: " + maxRangeFound + "m.)");
-			}
+			// else
+			// {
+			// 	Print("  [-] Decline: " + soundSetName + " (distance: " + maxRangeFound + "m.)");
+			// }
 		}
 		
-		Print("==================================================");
+		// Print("==================================================");
 		return validSets;
 	}
 
@@ -117,10 +114,5 @@ class AnimalSoundData
 	static float GetMinDistance()
 	{
 		return MIN_DISTANCE;
-	}
-
-	static float GetQueryRadius()
-	{
-		return SCAN_RADIUS;
 	}
 }

@@ -8,4 +8,4 @@ overview = "Fixes broken distant ambient animal sounds in DayZ 1.29+. Deer, roe 
 action = "";
 author = "KoT9pA";
 authorID = "";
-version = "1.0";
+version = "1.1";
