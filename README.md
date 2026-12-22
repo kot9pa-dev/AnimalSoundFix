@@ -17,7 +17,7 @@ Not a full list: I logged four sounds from three species on a local 1.30.164484 
 
 ## What the mod does
 
-- Animals farther than 50 m call every 30-90 seconds. Closer ones are left to the game.
+- Animals farther than 100 m call every 30-90 seconds. Closer ones are left to the game.
 - If the game plays a distant call itself, the mod waits instead of doubling it.
 - Works with all vanilla animals that have distant calls and with modded ones based on AnimalBase. No hardcoded lists, sounds are read from configs.
 - Forest, wind and buildings affect the sound as usual.

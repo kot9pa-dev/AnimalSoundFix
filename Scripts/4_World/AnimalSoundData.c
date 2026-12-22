@@ -4,7 +4,7 @@
 class AnimalSoundData
 {
 	// Animals closer to the player than this are left to the game.
-	static const float MIN_DISTANCE = 50.0;
+	static const float MIN_DISTANCE = 100.0;
 
 	// Only sounds audible farther than this count as distant calls. Keep it apart from
 	// MIN_DISTANCE: a lower value would let close-range growls and pain sounds in.
