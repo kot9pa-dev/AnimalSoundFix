@@ -3,9 +3,17 @@
 
 class AnimalSoundData
 {
-	static const float MIN_DISTANCE = 150.0;
+	// Animals closer to the player than this are left to the game.
+	static const float MIN_DISTANCE = 50.0;
+
+	// Only sounds audible farther than this count as distant calls. Keep it apart from
+	// MIN_DISTANCE: a lower value would let close-range growls and pain sounds in.
+	static const float MIN_CALL_RANGE = 150.0;
 
 	static ref map<string, ref array<string>> m_DynamicCachedSets;
+
+	// AnimEvents ids of the same distant calls, used to spot calls the game plays itself.
+	static ref map<string, ref array<int>> m_DynamicCachedIds;
 
 	static void Build()
 	{
@@ -13,11 +21,14 @@ class AnimalSoundData
 			return;
 
 		m_DynamicCachedSets = new map<string, ref array<string>>();
+		m_DynamicCachedIds = new map<string, ref array<int>>();
 	}
 
 	static array<string> ScanAnimalConfig(string className)
 	{
 		ref array<string> validSets = new array<string>;
+		ref array<int> validIds = new array<int>;
+		m_DynamicCachedIds.Set(className, validIds);
 		
 		string configPath = "CfgVehicles " + className + " AnimEvents Sounds";
 		if (!GetGame().ConfigIsExisting(configPath)) return validSets;
@@ -32,7 +43,7 @@ class AnimalSoundData
 			string soundClassName;
 			GetGame().ConfigGetChildName(configPath, i, soundClassName);
 
-			string soundSetName;
+			string soundSetName = "";
 			string soundSetPath = configPath + " " + soundClassName + " soundSet";
 			GetGame().ConfigGetText(soundSetPath, soundSetName);
 
@@ -55,7 +66,7 @@ class AnimalSoundData
 					if (range > maxRangeFound)
 						maxRangeFound = range;
 
-					if (range > MIN_DISTANCE)
+					if (range > MIN_CALL_RANGE)
 					{
 						isDistantSound = true;
 					}
@@ -66,6 +77,7 @@ class AnimalSoundData
 			{
 				// Print("  [+] Accepted: " + soundSetName + " (distance: " + maxRangeFound + "m.)");
 				validSets.Insert(soundSetName);
+				validIds.Insert(GetGame().ConfigGetInt(configPath + " " + soundClassName + " id"));
 			}
 			// else
 			// {
@@ -109,6 +121,18 @@ class AnimalSoundData
 		sets = ScanAnimalConfig(cls);
 		m_DynamicCachedSets.Set(cls, sets);
 		return sets.Count() > 0;
+	}
+
+	static bool IsDistantCall(string cls, int eventId)
+	{
+		if (!IsSupported(cls))
+			return false;
+
+		array<int> ids;
+		if (!m_DynamicCachedIds.Find(cls, ids))
+			return false;
+
+		return ids.Find(eventId) != -1;
 	}
 
 	static float GetMinDistance()

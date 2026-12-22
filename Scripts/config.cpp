@@ -5,7 +5,7 @@ class CfgPatches
 		units[] = {};
 		weapons[] = {};
 		requiredVersion = 0.1;
-		requiredAddons[] = {"DZ_Sounds_Effects", "DZ_Sounds_Bliss", "DZ_Scripts", "DZ_Animals", "DZ_Animals_ursus_arctos"};
+		requiredAddons[] = {"DZ_Scripts", "DZ_Animals"};
 	};
 };
 
@@ -18,7 +18,7 @@ class CfgMods
 		credits = "";
 		author = "";
 		authorID = "0";
-		version = "1.1";
+		version = "1.2";
 		extra = 0;
 		type = "mod";
 		dependencies[] = {"World", "Mission"};

@@ -14,4 +14,12 @@ modded class AnimalBase
 			AnimalSoundFix.UnregisterAnimal(this);
 		super.EEDelete(parent);
 	}
+
+	// The game still triggers some distant calls itself; let the timer know about them.
+	override void OnSoundEvent(int event_id, string event_user_string)
+	{
+		super.OnSoundEvent(event_id, event_user_string);
+		if (GetGame() && GetGame().IsClient())
+			AnimalSoundFix.OnNativeSound(this, event_id);
+	}
 }

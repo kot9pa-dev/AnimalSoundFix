@@ -1,6 +1,6 @@
 // Client-side fix for DayZ broken distant ambient animal sounds.
 // Walks the live-animal registry (see AnimalRegistry.c) and replays each animal's
-// vanilla SoundSet on a timer, bypassing the broken AI animation events.
+// vanilla SoundSet on a timer, because the game triggers these calls too rarely.
 
 class AnimalSoundFix
 {
@@ -44,6 +44,15 @@ class AnimalSoundFix
 			m_Instance.m_NextCall.Remove(a);
 	}
 
+	// The game played a distant call for this animal, so restart its timer to avoid doubling.
+	static void OnNativeSound(AnimalBase a, int eventId)
+	{
+		if (!a || !m_Instance || !m_Instance.m_Active)
+			return;
+		if (AnimalSoundData.IsDistantCall(a.GetType(), eventId))
+			m_Instance.ScheduleCall(a);
+	}
+
 	static void Start()
 	{
 		if (!GetGame() || !GetGame().IsClient())
@@ -84,6 +93,11 @@ class AnimalSoundFix
 		GetGame().GetCallQueue(CALL_CATEGORY_SYSTEM).CallLater(this.Tick, TICK_MS, false);
 	}
 
+	void ScheduleCall(AnimalBase a)
+	{
+		m_NextCall.Set(a, GetGame().GetTime() + Math.RandomIntInclusive(CALL_MIN_MS, CALL_MAX_MS));
+	}
+
 	// Builds the SoundObject manually so the engine resolves env variables (forest,
 	// interior); a plain PlaySoundOnObject call leaves m_SoundObject null and crashes.
 	static AbstractWave PlayVanillaSoundSafe(string soundSetName, vector pos)
@@ -93,7 +107,7 @@ class AnimalSoundFix
 			return null;
 
 		SoundObjectBuilder builder = new SoundObjectBuilder(params);
-		builder.UpdateEnvSoundControllers(pos);
+		builder.AddEnvSoundVariables(pos);
 
 		SoundObject soundObj = builder.BuildSoundObject();
 		if (!soundObj)
@@ -144,7 +158,7 @@ class AnimalSoundFix
 						if (soundSet != "")
 							PlayVanillaSoundSafe(soundSet, animal.GetPosition());
 
-						m_NextCall.Set(animal, now + Math.RandomIntInclusive(CALL_MIN_MS, CALL_MAX_MS));
+						ScheduleCall(animal);
 					}
 				}
 				else
